@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Seeds 테이블 조회 · mynolab</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --text: #e8e8ec;
+      --muted: #888;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    input[type="search"] {
+      width: 100%;
+      min-width: 200px;
+      max-width: 320px;
+      padding: 0.6rem 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    input[type="search"]::placeholder { color: var(--muted); }
+    input[type="search"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      padding: 0.6rem 1rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .cell-seed { word-break: break-all; max-width: 320px; }
+    .section {
+      margin-bottom: 2rem;
+    }
+    .section-title { font-size: 1.1rem; margin-bottom: 0.75rem; color: var(--accent); }
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea::placeholder { color: var(--muted); }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .balance-result {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+    .balance-result .invalid { color: var(--muted); }
+    .balance-result .chain-group { margin-bottom: 1rem; }
+    .balance-result .chain-group:last-child { margin-bottom: 0; }
+    .balance-result .chain-name { font-weight: 600; color: var(--accent); margin-bottom: 0.35rem; }
+    .balance-result .hit { padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+    .balance-result .hit:last-child { border-bottom: none; }
+    .balance-result .addr { word-break: break-all; color: var(--muted); font-size: 0.85em; }
+    .btn-small {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.8rem;
+      background: var(--border);
+      color: var(--text);
+    }
+    .btn-small:hover { background: var(--accent); color: #fff; }
+    .tab-btn {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cell-balance { font-weight: 600; color: var(--accent); }
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .pagination button {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.9rem;
+      min-width: 2.25rem;
+    }
+    .pagination .page-info { color: var(--muted); font-size: 0.9rem; margin-right: 0.5rem; }
+    .msg {
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .err { color: #f87171; }
+    .loading { opacity: 0.7; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Seeds 테이블 조회</h1>
+    <p class="sub">mynolab.kr DB · seeds 테이블</p>
+
+    <div class="section">
+      <div class="section-title">잔고 확인 (EVM · BTC · SOL · TRX)</div>
+      <textarea id="mnemonicInput" placeholder="시드 구문(니모닉) 입력 또는 아래 목록에서 행의 [잔고 확인] 클릭"></textarea>
+      <div class="toolbar" style="margin-top: 0.5rem;">
+        <button type="button" id="checkBalanceBtn">잔고 확인</button>
+      </div>
+      <div id="balanceResult" class="balance-result" style="display: none;"></div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" id="tabUnchecked" class="tab-btn active">미체크</button>
+      <button type="button" id="tabChecked" class="tab-btn">체크 완료 (잔고)</button>
+      <input type="search" id="q" placeholder="ID 또는 phrase 검색..." />
+      <button type="button" id="searchBtn">검색</button>
+      <button type="button" id="refreshBtn">새로고침</button>
+    </div>
+
+    <div class="table-wrap">
+      <div id="message" class="msg">불러오는 중...</div>
+      <table id="table" style="display: none;">
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="pagination" class="pagination" style="display: none;"></div>
+  </div>
+
+  <script>
+    const table = document.getElementById('table');
+    const thead = document.getElementById('thead');
+    const tbody = document.getElementById('tbody');
+    const message = document.getElementById('message');
+    const q = document.getElementById('q');
+    const searchBtn = document.getElementById('searchBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const tabUnchecked = document.getElementById('tabUnchecked');
+    const tabChecked = document.getElementById('tabChecked');
+    const paginationEl = document.getElementById('pagination');
+    let currentTab = 'unchecked';
+    let currentPage = 1;
+    let lastTotal = 0;
+    let lastTotalPages = 1;
+
+    function setLoading(loading) {
+      table.style.display = loading ? 'none' : 'table';
+      message.style.display = loading ? 'block' : 'none';
+      message.textContent = loading ? '불러오는 중...' : '';
+      message.className = 'msg' + (loading ? ' loading' : '');
+      searchBtn.disabled = refreshBtn.disabled = loading;
+      if (tabUnchecked) tabUnchecked.disabled = loading;
+      if (tabChecked) tabChecked.disabled = loading;
+    }
+
+    function setError(msg) {
+      table.style.display = 'none';
+      message.style.display = 'block';
+      message.textContent = msg;
+      message.className = 'msg err';
+      searchBtn.disabled = refreshBtn.disabled = false;
+    }
+
+    function render(rows) {
+      if (!rows || rows.length === 0) {
+        table.style.display = 'none';
+        message.style.display = 'block';
+        message.textContent = '데이터가 없습니다.';
+        message.className = 'msg';
+        return;
+      }
+      const keys = Object.keys(rows[0]);
+      const showCheckBtn = currentTab === 'unchecked';
+      const headerLabels = { balance: 'TRX', usdt_balance: 'USDT' };
+      const headerCells = keys.map(k => '<th>' + escapeHtml(headerLabels[k] || k) + '</th>');
+      if (showCheckBtn) headerCells.push('<th>잔고 확인</th>');
+      thead.innerHTML = '<tr>' + headerCells.join('') + '</tr>';
+      window._lastSeedsRows = rows;
+      tbody.innerHTML = rows.map((row, i) => {
+        let cells = keys.map(k => {
+          const v = row[k];
+          let cellClass = (k === 'phrase' || (typeof v === 'string' && v.length > 40)) ? ' class="cell-seed"' : '';
+          if (k === 'balance' || k === 'usdt_balance') cellClass = ' class="cell-balance"';
+          let text = v == null ? '' : String(v);
+          if (k === 'balance' && v != null && !isNaN(Number(v))) text = Number(v) + ' TRX';
+          if (k === 'usdt_balance' && v != null && !isNaN(Number(v))) text = Number(v) + ' USDT';
+          return '<td' + cellClass + '>' + escapeHtml(text) + '</td>';
+        }).join('');
+        if (showCheckBtn) cells += '<td><button type="button" class="btn-small row-check-btn" data-idx="' + i + '">잔고 확인</button></td>';
+        return '<tr>' + cells + '</tr>';
+      }).join('');
+      table.style.display = 'table';
+      message.style.display = 'none';
+      if (showCheckBtn) {
+        tbody.querySelectorAll('.row-check-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            const row = window._lastSeedsRows && window._lastSeedsRows[idx];
+            const phrase = row && row.phrase != null ? String(row.phrase).trim() : '';
+            if (phrase) {
+              document.getElementById('mnemonicInput').value = phrase;
+              runBalanceCheck(phrase);
+            }
+          });
+        });
+      }
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    async function load(searchQuery) {
+      setLoading(true);
+      try {
+        let url;
+        if (currentTab === 'checked') {
+          url = '/api/seeds/checked?page=' + currentPage + '&limit=10';
+        } else if (searchQuery != null && searchQuery !== '') {
+          url = '/api/seeds/search?q=' + encodeURIComponent(searchQuery) + '&page=' + currentPage + '&limit=10';
+        } else {
+          url = '/api/seeds?page=' + currentPage + '&limit=10';
+        }
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json.ok) {
+          setError(json.error || '오류가 발생했습니다.');
+          return;
+        }
+        if (!json.data || !Array.isArray(json.data)) {
+          setError('데이터 형식이 올바르지 않습니다.');
+          return;
+        }
+        lastTotal = Number(json.total) || 0;
+        lastTotalPages = Math.max(1, Number(json.totalPages) || 1);
+        render(json.data);
+        renderPagination();
+      } catch (e) {
+        setError('연결 실패: ' + e.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderPagination() {
+      if (lastTotalPages <= 1 && lastTotal <= 10) {
+        paginationEl.style.display = 'none';
+        return;
+      }
+      paginationEl.style.display = 'flex';
+      const start = (currentPage - 1) * 10 + 1;
+      const end = Math.min(currentPage * 10, lastTotal);
+      let html = '<span class="page-info">' + lastTotal + '개 중 ' + start + '–' + end + '</span>';
+      html += '<button type="button" class="page-prev" ' + (currentPage <= 1 ? 'disabled' : '') + '>이전</button>';
+      html += '<span class="page-num">' + currentPage + ' / ' + lastTotalPages + '</span>';
+      html += '<button type="button" class="page-next" ' + (currentPage >= lastTotalPages ? 'disabled' : '') + '>다음</button>';
+      paginationEl.innerHTML = html;
+      paginationEl.querySelector('.page-prev')?.addEventListener('click', () => { if (currentPage > 1) { currentPage--; load(q.value.trim()); } });
+      paginationEl.querySelector('.page-next')?.addEventListener('click', () => { if (currentPage < lastTotalPages) { currentPage++; load(q.value.trim()); } });
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      currentPage = 1;
+      tabUnchecked.classList.toggle('active', tab === 'unchecked');
+      tabChecked.classList.toggle('active', tab === 'checked');
+      q.value = '';
+      load();
+    }
+    tabUnchecked.addEventListener('click', () => setTab('unchecked'));
+    tabChecked.addEventListener('click', () => setTab('checked'));
+
+    searchBtn.addEventListener('click', () => { currentPage = 1; load(q.value.trim()); });
+    refreshBtn.addEventListener('click', () => { currentPage = 1; q.value = ''; load(); });
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { currentPage = 1; load(q.value.trim()); } });
+
+    const mnemonicInput = document.getElementById('mnemonicInput');
+    const checkBalanceBtn = document.getElementById('checkBalanceBtn');
+    const balanceResult = document.getElementById('balanceResult');
+
+    function renderBalanceResult(json) {
+      balanceResult.style.display = 'block';
+      if (!json.ok) {
+        balanceResult.innerHTML = '<span class="err">' + escapeHtml(json.error || '오류') + '</span>';
+        return;
+      }
+      const h = json.hits || {};
+      const evm = h.evm || [];
+      const btc = h.btc || [];
+      const sol = h.sol || [];
+      const trx = h.trx || [];
+      const trxAll = json.trxAll || [];
+      const hasHits = evm.length + btc.length + sol.length + trx.length > 0;
+
+      let html = '';
+      if (!json.validMnemonic && !hasHits && !trxAll.length) {
+        balanceResult.innerHTML = '<span class="invalid">표준 BIP39 시드 구문이 아니거나, 단어/철자가 맞지 않을 수 있습니다. 그래도 스캔은 시도했습니다.</span>';
+        return;
+      }
+      if (!json.validMnemonic) {
+        html += '<p class="invalid" style="margin-bottom: 0.75rem;">※ 표준 BIP39와 다르지만 스캔한 결과입니다.</p>';
+      }
+      if (hasHits) {
+        if (trx.length) {
+          html += '<div class="chain-group"><div class="chain-name">TRX · USDT (잔고 있음)</div>';
+          trx.forEach(x => {
+            const trxStr = Number(x.balance) === 0 ? '0 TRX' : String(x.balance) + ' TRX';
+            const usdtStr = Number(x.usdtBalance) === 0 ? '0 USDT' : String(x.usdtBalance) + ' USDT';
+            html += '<div class="hit">' + escapeHtml(x.path) + ' · ' + escapeHtml(trxStr) + ' · ' + escapeHtml(usdtStr) + '<br><span class="addr">' + escapeHtml(x.address) + '</span></div>';
+          });
+          html += '</div>';
+        }
+      } else if (trxAll.length) {
+        html += '<p class="invalid" style="margin-bottom: 0.5rem;">잔고가 있는 주소가 없습니다.</p>';
+      }
+      if (trxAll.length) {
+        html += '<div class="chain-group" style="margin-top: 1rem;"><div class="chain-name">조회한 TRX/USDT 주소 (' + trxAll.length + '개) — TRX 주소 = USDT(TRC20) 주소</div>';
+        trxAll.forEach(x => {
+          const trxStr = Number(x.balance) === 0 ? '0 TRX' : String(x.balance) + ' TRX';
+          const usdtStr = Number(x.usdtBalance) === 0 ? '0 USDT' : String(x.usdtBalance) + ' USDT';
+          html += '<div class="hit">' + escapeHtml(x.path) + ' · ' + escapeHtml(trxStr) + ' · ' + escapeHtml(usdtStr) + '<br><span class="addr">' + escapeHtml(x.address) + '</span></div>';
+        });
+        html += '</div>';
+      }
+      balanceResult.innerHTML = html || '<span class="invalid">조회된 주소가 없습니다.</span>';
+    }
+
+    async function runBalanceCheck(phrase) {
+      const m = (phrase || mnemonicInput.value || '').trim();
+      if (!m) {
+        balanceResult.style.display = 'block';
+        balanceResult.innerHTML = '<span class="invalid">시드 구문을 입력하세요.</span>';
+        return;
+      }
+      balanceResult.style.display = 'block';
+      balanceResult.innerHTML = '<span class="invalid">확인 중...</span>';
+      checkBalanceBtn.disabled = true;
+      try {
+        const res = await fetch('/mnemonic/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mnemonic: m }),
+        });
+        const json = await res.json();
+        renderBalanceResult(json);
+      } catch (e) {
+        balanceResult.innerHTML = '<span class="err">연결 실패: ' + escapeHtml(e.message) + '</span>';
+      } finally {
+        checkBalanceBtn.disabled = false;
+      }
+    }
+
+    checkBalanceBtn.addEventListener('click', () => runBalanceCheck());
+
+    load();
+  </script>
+</body>
+</html>
